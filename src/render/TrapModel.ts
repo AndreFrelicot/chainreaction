@@ -276,7 +276,7 @@ export function roundedSlab(hx: number, h: number, hz: number, r: number, b: num
       const bb = start + j;
       const c = start + perim + i;
       const dd = start + perim + j;
-      indices.push(a, c, bb, bb, c, dd);
+      indices.push(a, bb, c, bb, dd, c);
     }
   };
   band(0, 1, -1);
