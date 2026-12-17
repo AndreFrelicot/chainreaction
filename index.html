@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Chain Reaction — Interactive Physics Laboratory</title>
+    <meta
+      name="description"
+      content="Hundreds of mousetraps, two table tennis balls each, and one ball to set them off. Build, simulate, analyze and film the chain reaction in your browser."
+    />
+    <meta name="theme-color" content="#14161b" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="canonical" href="https://chainreaction.andrefrelicot.dev/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://chainreaction.andrefrelicot.dev/" />
+    <meta property="og:title" content="Chain Reaction — Interactive Physics Laboratory" />
+    <meta
+      property="og:description"
+      content="Build, simulate, analyze and film a mousetrap chain reaction in your browser."
+    />
+    <meta property="og:image" content="https://chainreaction.andrefrelicot.dev/cover.jpg" />
+    <meta property="og:image:width" content="1600" />
+    <meta property="og:image:height" content="1200" />
+    <meta name="twitter:card" content="summary_large_image" />
+  </head>
+  <body>
+    <div id="app" data-sheet="none">
+      <header id="topbar">
+        <div class="brand">
+          <img src="/logo.svg" width="28" height="28" alt="" />
+          <span class="brand-name">CHAIN&nbsp;REACTION</span>
+          <span class="brand-sub">physics laboratory</span>
+        </div>
+        <nav id="modes"></nav>
+        <div id="topright"></div>
+      </header>
+      <aside id="left" class="panel"></aside>
+      <main id="viewport">
+        <canvas id="canvas" tabindex="0"></canvas>
+        <canvas id="overlay"></canvas>
+        <div id="hud"></div>
+        <div id="toast"></div>
+        <div id="loading"><div class="spinner"></div><div class="loading-text">Initializing physics…</div></div>
+      </main>
+      <aside id="right" class="panel"></aside>
+      <div id="sheetbar"></div>
+      <section id="bottom"></section>
+      <footer id="credit">
+        <span>Created by <a href="https://andrefrelicot.dev" target="_blank" rel="noopener">André Frélicot</a>, dec 2026</span>
+      </footer>
+    </div>
+    <div id="modal-root"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
