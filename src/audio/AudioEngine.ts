@@ -29,22 +29,22 @@ export class AudioEngine {
   private tmp = new Vector3();
 
   constructor(private app: Application) {
-    const unlock = () => {
-      void this.ensure();
-      window.removeEventListener("pointerdown", unlock);
-      window.removeEventListener("keydown", unlock);
-    };
-    window.addEventListener("pointerdown", unlock);
-    window.addEventListener("keydown", unlock);
+    // Browsers only start audio from a user gesture, and for a finger that is the release, not the press.
+    // The listeners stay: phones also stop the audio after a call or when the page goes to the background.
+    const unlock = () => void this.ensure().catch(() => {});
+    for (const type of ["pointerdown", "pointerup", "touchend", "keydown"]) window.addEventListener(type, unlock, true);
     app.frameHooks.add(() => this.tick());
     app.on("rebuild", () => (this.lastT = -1));
   }
 
   private async ensure(): Promise<void> {
     if (this.ctx) {
-      if (this.ctx.state === "suspended") await this.ctx.resume();
+      if (this.ctx.state !== "running") await this.ctx.resume();
       return;
     }
+    // iOS: play like a video does, even when the phone is in silent mode
+    const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
+    if (session) session.type = "playback";
     const ctx = new AudioContext({ latencyHint: "interactive" });
     this.ctx = ctx;
     this.master = this.createMaster(ctx);
