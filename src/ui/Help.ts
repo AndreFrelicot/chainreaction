@@ -17,7 +17,7 @@ const KEYS: [string, string][] = [
   ["Enter", "Start the reaction (from its initial configuration)"],
   ["Tab / Shift+Tab", "Toggle left panel / settings panel"],
   ["Ctrl+Z / Ctrl+Shift+Z", "Undo / redo (editor)"],
-  ["Ctrl+S", "Save project"],
+  ["Ctrl+S", "Save to your presets or to a file"],
   ["Ctrl+O", "Open project"],
   ["M", "Sound on / off (BUILD: mirror selection)"],
   ["V P B E L G O A", "BUILD tools: select, pencil, brush, eraser, line, rectangle, circle, attributes"],

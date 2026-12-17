@@ -510,7 +510,8 @@ export function findOverlaps(traps: TrapDef[]): Set<number> {
 }
 
 /** Resize the enclosure around the layout (keeps it centered on the origin). */
-export function fitEnclosure(layout: LayoutDef, margin = 0.22): LayoutDef {
+/** Size the table to its traps; `min` is the smallest width and depth. */
+export function fitEnclosure(layout: LayoutDef, margin = 0.22, min: [number, number] = [0.5, 0.5]): LayoutDef {
   const enc = layout.enclosure;
   if (!enc.autoFit) return layout;
   let mx = 0.15;
@@ -519,8 +520,8 @@ export function fitEnclosure(layout: LayoutDef, margin = 0.22): LayoutDef {
     mx = Math.max(mx, Math.abs(t.x) + 0.06);
     mz = Math.max(mz, Math.abs(t.z) + 0.06);
   }
-  enc.width = Math.max(0.5, round2(2 * (mx + margin)));
-  enc.depth = Math.max(0.5, round2(2 * (mz + margin)));
+  enc.width = Math.max(min[0], round2(2 * (mx + margin)));
+  enc.depth = Math.max(min[1], round2(2 * (mz + margin)));
   enc.height = Math.max(0.5, Math.min(1.2, round2(0.45 + 0.1 * Math.max(enc.width, enc.depth))));
   return layout;
 }

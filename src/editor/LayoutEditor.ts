@@ -213,6 +213,21 @@ export class LayoutEditor {
     this.commit(false);
   }
 
+  /** Remove every trap, keeping the physics, the releases and the look (undoable). */
+  clearTraps(): void {
+    this.replaceLayout({ ...this.layout, traps: [] });
+    this.app.showBlankTable();
+  }
+
+  /** Start over with a new experiment. Undo still brings the traps back. */
+  async startOver(): Promise<void> {
+    if (this.traps.length) this.checkpoint();
+    this.cancel();
+    this.selection.clear();
+    await this.app.newExperiment();
+    this.listeners.forEach((f) => f());
+  }
+
   /** Apply a full layout replacement (generator, file) as one undoable step. */
   replaceLayout(layout: LayoutDef): void {
     this.checkpoint();

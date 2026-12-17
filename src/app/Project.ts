@@ -85,7 +85,6 @@ export function migrateLayout(raw: any): LayoutDef {
     version: LAYOUT_VERSION,
     name: raw.name ?? "Layout",
     seed: raw.seed ?? 1,
-    enclosure: enc,
     traps: (raw.traps ?? []).map((t: any) => ({
       x: +t.x || 0,
       z: +t.z || 0,
@@ -95,5 +94,6 @@ export function migrateLayout(raw: any): LayoutDef {
       sensitivity: t.sensitivity ?? 1,
       group: t.group ?? 0,
     })),
+    enclosure: enc, // same key order as generated layouts: the simulation cache key depends on it
   };
 }

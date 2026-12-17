@@ -14,6 +14,7 @@ import {
   colorInput,
   download,
   el,
+  modal,
   panelTitle,
   pickFile,
   row,
@@ -95,6 +96,36 @@ export function buildBuildPanels(ui: Ui): PanelSet {
     toast(`${layout.traps.length} traps generated`);
   };
 
+  const startFromScratch = () => {
+    const startOver = async () => {
+      await editor.startOver();
+      toast("Empty table: draw traps or use a generator");
+    };
+    if (!app.project.layout.traps.length) return void startOver();
+    const close = modal(
+      el(
+        "div",
+        { class: "dialog" },
+        el("h2", {}, "Start from scratch?"),
+        el(
+          "p",
+          { class: "note" },
+          "Reset everything removes the traps, the scheduled releases and the camera shots, and puts the physics, the enclosure and the look back to their defaults. Clear traps only empties the table. Your saved presets are not affected.",
+        ),
+        el(
+          "div",
+          { class: "dialog-btns" },
+          button("Save first…", () => (close(), ui.saveProject()), { icon: "save", cls: "ghost" }),
+          button("Clear traps only", () => {
+            close();
+            editor.clearTraps();
+          }),
+          button("Reset everything", () => (close(), void startOver()), { icon: "reset", cls: "primary" }),
+        ),
+      ),
+    );
+  };
+
   // ------------------------------------------------------------------ left: tools + generators
   const left = (host: HTMLElement) => {
     const s = editor.settings;
@@ -159,7 +190,7 @@ export function buildBuildPanels(ui: Ui): PanelSet {
         section("Tool", [grid, ...opts]),
         el(
           "div",
-          { class: "row-btns" },
+          { class: "row-btns tool-actions" },
           button("Undo", () => editor.undo(), { icon: "undo", tip: "Ctrl+Z", cls: editor.canUndo ? "" : "disabled" }),
           button("Redo", () => editor.redo(), {
             icon: "redo",
@@ -167,6 +198,12 @@ export function buildBuildPanels(ui: Ui): PanelSet {
             cls: editor.canRedo ? "" : "disabled",
           }),
           button("Top view", () => topView(), { icon: "grid", tip: "Look straight down" }),
+        ),
+        el(
+          "div",
+          { class: "row-btns tool-actions" },
+          button("Start from scratch", () => startFromScratch(), { icon: "reset", tip: "Empty the table and begin a new experiment" }),
+          button("Save", () => ui.saveProject(), { icon: "save", tip: "Save to my presets or to a file (Ctrl+S)" }),
         ),
       );
     };
@@ -292,13 +329,6 @@ export function buildBuildPanels(ui: Ui): PanelSet {
           el(
             "div",
             { class: "row-btns" },
-            button(
-              "New",
-              () => {
-                editor.replaceLayout({ ...app.project.layout, name: "Untitled", traps: [] });
-              },
-              { icon: "plus", tip: "Empty layout (undoable)" },
-            ),
             button("Save", () => saveLayout(app.project.layout), { icon: "save", tip: "Download the layout as JSON" }),
             button(
               "Load",

@@ -10,7 +10,7 @@ import { migrateProject, type Project } from "./Project";
 import type { VizSettings } from "../viz/VizSettings";
 
 /** Serialize a project to JSON (masks and transient data stripped). */
-export function projectToJSON(ui: Ui): string {
+export function projectToJSON(ui: Pick<Ui, "app">): string {
   const app = ui.app;
   const p: Project = { ...app.project, generator: { ...app.project.generator, mask: null } };
   const c = app.sm.orbit;

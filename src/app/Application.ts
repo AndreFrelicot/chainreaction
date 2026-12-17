@@ -15,10 +15,14 @@ import { TouchTracker } from "../tools/touch";
 import { toast } from "../ui/controls";
 import { VisualizationManager } from "../viz/VisualizationManager";
 import { defaultProject, type Project } from "./Project";
+import { UserPresets } from "./userPresets";
 
 export type Mode = "build" | "simulate" | "analyze" | "direct" | "export";
 
 type Listener = () => void;
+
+/** Width and depth of the empty table shown when a layout is drawn from scratch (m). */
+const BLANK_TABLE: [number, number] = [2.4, 1.8];
 
 /**
  * Application root. Owns the project, the simulation client, the recording, the playback clock
@@ -94,6 +98,10 @@ export class Application {
   /** Hooks run before rendering to position the camera (director). */
   readonly cameraHooks = new Set<(t: number, dt: number) => void>();
   previewMode = false;
+  /** A layout is being drawn from scratch: keep a roomy table until it is simulated. */
+  private blankTable = false;
+  /** Experiments the user saved in this browser; emits "presets" when the list changes. */
+  readonly userPresets = new UserPresets(() => this.emit("presets"));
   touch!: TouchTracker;
 
   async init(): Promise<void> {
@@ -130,6 +138,7 @@ export class Application {
   /** Replace the project (preset load, file load…) and rebuild everything. */
   async loadProject(p: Project, autoLaunch = false): Promise<void> {
     this.project = p;
+    this.blankTable = false;
     this.viz.settings = p.viz;
     this.sm.post = p.post;
     // On phones/tablets a project or preset must not raise the quality beyond what the GPU can hold;
@@ -151,11 +160,27 @@ export class Application {
     this.emit("project");
   }
 
+  /** Start over: no traps, no releases, default physics and look. Only the rendering quality is kept. */
+  async newExperiment(): Promise<void> {
+    const p = defaultProject();
+    p.quality = this.sm.quality;
+    p.layout = { ...p.layout, name: "Untitled", traps: [] };
+    await this.loadProject(p);
+    this.showBlankTable();
+  }
+
+  /** Show an empty table large enough to draw on. */
+  showBlankTable(): void {
+    this.blankTable = true;
+    this.layoutChanged();
+    this.frameCamera();
+  }
+
   /** Layout edited (editor): refresh the visual preview without rebuilding physics. */
   layoutChanged(): void {
     this.layoutDirty = true;
     const layout = this.project.layout;
-    fitEnclosure(layout);
+    fitEnclosure(layout, undefined, this.blankTable ? BLANK_TABLE : undefined);
     const q = QUALITY[this.sm.quality];
     const nBalls = layout.traps.reduce((s, t) => s + Math.max(0, Math.min(2, t.balls)), 0);
     this.world.build(
@@ -524,6 +549,7 @@ export class Application {
   setMode(m: Mode): void {
     const prev = this.mode;
     this.mode = m;
+    this.blankTable &&= m === "build";
     if (prev === "build" && m !== "build" && this.layoutDirty) void this.rebuild();
     if (m === "build") {
       this.playback.playing = false;

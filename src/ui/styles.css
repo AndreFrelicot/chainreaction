@@ -246,6 +246,27 @@ table.data th:first-child, table.data td:first-child { text-align: left; }
 .preset-list .card { padding: 0 0 7px; gap: 2px; }
 .preset-list .card-title { font-size: 11.5px; padding: 4px 8px 0; line-height: 1.25; }
 .preset-list .card-desc { display: none; }
+.row-btns.tool-actions { padding: 4px 12px; }
+.row-btns.tool-actions .btn { padding-inline: 8px; }
+.preset-groups { display: flex; flex-direction: column; gap: 7px; }
+.preset-label { color: var(--muted); font-size: 11px; }
+.gallery ~ .preset-label { margin-top: 10px; }
+.card-wrap { position: relative; display: flex; min-width: 0; }
+.card-wrap .card { flex: 1; min-width: 0; }
+.card-wrap .card-title { padding-right: 28px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.card-del { position: absolute; top: 5px; right: 2px; }
+.btn.icon.card-del { width: 24px; height: 24px; padding: 4px; }
+.card.card-add { flex-direction: row; align-items: center; justify-content: center; gap: 6px; min-height: 32px; padding: 6px 8px; border-style: dashed; border-color: var(--line-2); background: transparent; color: var(--muted); font-size: 11.5px; }
+.card.card-add:hover { color: var(--accent); border-color: var(--accent); }
+.card-add svg { width: 14px; height: 14px; display: block; }
+.dialog { display: flex; flex-direction: column; gap: 12px; }
+.dialog h2, .dialog .note { margin: 0; }
+.dialog .note { font-size: 12px; }
+.dialog .txt { padding: 9px 10px; font-size: 14px; }
+.dialog .row { grid-template-columns: 1fr auto; }
+.dialog-btns { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+.dialog-btns .btn { padding: 8px 14px; }
+.modal:has(.dialog-btns) { width: min(520px, 92vw); }
 .presets-btn { border-color: rgba(255, 138, 61, 0.45); color: var(--accent); background: var(--accent-dim); }
 .presets-btn:hover { background: rgba(255, 138, 61, 0.22); border-color: var(--accent); }
 .top-sep { width: 1px; height: 20px; background: var(--line); }

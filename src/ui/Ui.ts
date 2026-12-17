@@ -1,6 +1,6 @@
 import type { Application, Mode } from "../app/Application";
 import { Launcher } from "../tools/Launcher";
-import { button, clear, download, el, installTooltips, modal, pickFile, toast } from "./controls";
+import { button, clear, el, installTooltips, modal, pickFile, toast } from "./controls";
 import { Hud } from "./Hud";
 import { icon } from "./icons";
 import { Transport } from "./Transport";
@@ -8,9 +8,10 @@ import { buildSimulatePanels } from "./panels/SimulatePanel";
 import { showHelp } from "./Help";
 import { AudioEngine } from "../audio/AudioEngine";
 import { OverlayRenderer } from "../viz/OverlayRenderer";
-import { createAutomationApi, projectToJSON } from "../app/AutomationApi";
+import { createAutomationApi } from "../app/AutomationApi";
 import { migrateProject } from "../app/Project";
 import { showGallery } from "./Gallery";
+import { showSaveDialog } from "./SaveDialog";
 import { COMPACT_QUERY } from "../tools/touch";
 import { defaultLaunch } from "../analytics/ExperimentRunner";
 
@@ -81,6 +82,7 @@ export class Ui {
     this.tools.saveProject = () => this.saveProject();
     this.tools.openProject = () => void this.openProject();
     (window as any).chainReaction = createAutomationApi(this);
+    void app.userPresets.load();
     await app.loadProject(app.project);
     this.renderPanels();
   }
@@ -130,11 +132,11 @@ export class Ui {
       tip: "Show or hide the settings / inspector panel (Shift+Tab)",
     });
     tr.append(
-      button("Presets", () => showGallery(this.app), { icon: "sparkle", cls: "presets-btn", tip: "Preset gallery" }),
+      button("Presets", () => showGallery(this.app, () => this.saveProject()), { icon: "sparkle", cls: "presets-btn", tip: "Preset gallery" }),
       this.settingsBtn,
       el("div", { class: "top-sep wide-only" }),
       button("", () => void this.openProject(), { icon: "open", cls: "icon ghost wide-only", tip: "Open project (Ctrl+O)" }),
-      button("", () => this.saveProject(), { icon: "save", cls: "icon ghost wide-only", tip: "Save project (Ctrl+S)" }),
+      button("", () => this.saveProject(), { icon: "save", cls: "icon ghost wide-only", tip: "Save to my presets or to a file (Ctrl+S)" }),
       (this.muteBtn = button("", () => this.toggleMute(), { icon: "sound", cls: "icon ghost", tip: "Sound on/off (M)" })),
       button("", () => this.toggleZen(), { icon: "full", cls: "icon ghost wide-only", tip: "Distraction-free fullscreen (F)" }),
       button("", () => showHelp(), { icon: "help", cls: "icon ghost wide-only", tip: "Shortcuts & help (?)" }),
@@ -156,7 +158,7 @@ export class Ui {
         { class: "menu" },
         el("h2", {}, "Chain Reaction"),
         item("Open project", "open", () => void this.openProject()),
-        item("Save project", "save", () => this.saveProject()),
+        item("Save experiment", "save", () => this.saveProject()),
         item("Full-screen scene", "full", () => this.toggleZen()),
         item("Help", "help", () => showHelp()),
       ),
@@ -220,9 +222,7 @@ export class Ui {
   }
 
   saveProject(): void {
-    const name = (this.app.project.name || "experiment").toLowerCase().replace(/[^a-z0-9]+/g, "-");
-    download(new Blob([projectToJSON(this)], { type: "application/json" }), `${name}.chainreaction.json`);
-    toast("Project saved");
+    if (!document.querySelector(".modal .dialog")) showSaveDialog(this);
   }
 
   async openProject(): Promise<void> {

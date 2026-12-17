@@ -29,7 +29,7 @@ export function buildSimulatePanels(ui: Ui): PanelSet {
     left: (host) => {
       host.append(
         startSection(ui),
-        section("Presets", [presetCards(ui.app, undefined, true)], { key: "sim.presets" }),
+        section("Presets", [presetCards(ui.app, () => ui.saveProject(), undefined, true)], { key: "sim.presets" }),
         ...launcherSections(ui),
       );
     },

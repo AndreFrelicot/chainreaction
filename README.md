@@ -33,6 +33,9 @@ The SIMULATE screen opens with only the essentials on the left:
   (including balls you added), **Reset** goes back to the start.
 - **Click in the scene** to add balls: Drop, Throw (slingshot), Rain (several balls) or Look (camera only).
 - **Presets**: one click loads and starts any of the 20 ready-made experiments (also in the top bar).
+- **Your presets**: **Save current** (or Ctrl+S) keeps the experiment in this browser and adds it to the preset list;
+  the same dialog downloads it as a project file, to back it up or open it on another device.
+- **Start from scratch** in BUILD empties the table and resets the experiment to its defaults.
 
 - **Smart playback**: the whole reaction is precomputed in the background. When the physics is slower than
   real time (large layouts), playback waits with a countdown ("Smooth 1× playback starts in ≈ 24 s") and
@@ -91,7 +94,7 @@ playback speed never alters the physics. See [docs/ARCHITECTURE.md](docs/ARCHITE
 | M | Sound on/off (in BUILD: mirror selection) |
 | F | Distraction-free fullscreen |
 | Tab / Shift+Tab | Toggle left / right panel |
-| Ctrl+S / Ctrl+O | Save / open project |
+| Ctrl+S / Ctrl+O | Save (to your presets or to a file) / open a project file |
 | Ctrl+Z / Ctrl+Shift+Z | Undo / redo (BUILD) |
 | V P B E L G O A | BUILD tools: select, pencil, brush, eraser, line, rectangle, circle, attributes |
 | R / Shift+R / Alt+R | BUILD: rotate selection ±15° / as a group |
