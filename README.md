@@ -135,6 +135,10 @@ tests/         Vitest suites running the real Havok simulation headless
 scripts/       shot.mjs — headless browser smoke test / screenshot helper
 ```
 
+## License
+
+[MIT](LICENSE)
+
 ---
 
 Created by [André Frélicot](https://andrefrelicot.dev), December 2026.
