@@ -177,8 +177,8 @@ export function buildTrapMeshes(scene: Scene, detail: number): TrapMeshes {
 
   // ---------------------------------------------------------------- concave cups
   const seat = ballSeatHeight(0.02);
-  const Rv = 0.0204;
-  const rimR = 0.0118;
+  const Rv = TRAP.cupBowlRadius;
+  const rimR = TRAP.cupRimRadius;
   const profile: Vector3[] = [];
   const n = [4, 5, 6][d]!;
   const cupTess = [10, 14, 18][d]!;

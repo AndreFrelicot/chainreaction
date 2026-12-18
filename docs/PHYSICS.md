@@ -54,7 +54,10 @@ small dedicated solver (`sim/TrapBodies.ts`); Havok sees each base as a kinemati
 
 **Solver.** Sequential impulses (4 iterations), speculative contacts (2 mm margin), Baumgarte 0.2,
 restitution 0.25 above 0.15 m/s approach, Coulomb friction cone. Contacts are the 8 corners of the box
-against the table, the walls and the ceiling, and box corners against the other bases' boxes. Orientation
+against the table, the walls and the ceiling, and box corners against the other bases' boxes. The metal
+parts also touch the table, the walls and the ceiling, as 20 small spheres matching the model (`HARDWARE` in
+`core/trapSpec.ts`): springs and catch arm on the block, end wire, cup arms and cup rims following the bar
+angle. A trap thrown upside down or on its side rests on them instead of sinking them into the table. Orientation
 is integrated exactly (quaternion exponential). Fast bases step at 960 Hz (4 sub-steps), slow ones at 240 Hz.
 
 **Forces on the base (Newton's third law, nothing scripted):**
@@ -109,7 +112,7 @@ guaranteed identical across browsers/CPUs.
   down by the balls it hits (real bars lose a little energy). In the bar's angle law, the base's rotation
   is fed back but the linear acceleration of the hinge is neglected.
 - **Base contacts are simplified**: base–base contacts are box corners against boxes (edge–edge contacts
-  are missed), and the swinging bar does not collide with the table or with other bases.
+  are missed), and the metal parts (bar, cups, springs) touch the table and the walls but not other bases.
 - **Ball impulses on a base are measured from the ball's change of velocity** along the contact normal.
   Havok resolves the contact against a kinematic (infinitely heavy) block, so the ball rebounds as off a
   fixed block and the impulse is about 10 % too large for a 2.7 g ball on a 30 g base (reduced-mass

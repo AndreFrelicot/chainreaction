@@ -8,7 +8,7 @@ import { defaultPhysics } from "../src/core/settings";
 import { EventType, TrapPart, type LaunchDef, type LayoutDef } from "../src/core/types";
 import { generateLayout, defaultGeneratorParams, singleTrapLayout, fitEnclosure } from "../src/editor/LayoutGenerator";
 import type { Simulation } from "../src/sim/Simulation";
-import { ballSeatHeight } from "../src/core/trapSpec";
+import { HARDWARE, TRAP, ballSeatHeight } from "../src/core/trapSpec";
 
 let sim: Simulation;
 beforeAll(async () => {
@@ -234,6 +234,45 @@ describe("trap kinetics", () => {
     expect(sim.activatedCount).toBeGreaterThan(50);
     expect(worstY).toBeGreaterThan(R * 0.6);
     expect(teleports).toBe(0);
+  });
+
+  test("traps knocked over rest on their metal parts, not sunk into the table", () => {
+    // Regression: only the 8 corners of the wooden block touched the table, so a trap lying upside
+    // down or on its side sank its cups, springs and bar into the table.
+    const l = grid(10, 10);
+    sim.build(l, defaultPhysics(), [drop(...triggerOf(l.traps[45]!))]);
+    const n = sim.trapPos.length / 3;
+    const p = [0, 0, 0];
+    /** Height above the table of the lowest point of sphere (x, y, z, r) of trap i, in its trap frame. */
+    const lowest = (i: number, x: number, y: number, z: number, r: number) => {
+      const q = sim.trapQuat;
+      const [qx, qy, qz, qw] = [q[i * 4]!, q[i * 4 + 1]!, q[i * 4 + 2]!, q[i * 4 + 3]!];
+      // y component of q·(x, y, z)·q*
+      const ry = 2 * (qx * qy + qw * qz) * x + (1 - 2 * (qx * qx + qz * qz)) * y + 2 * (qy * qz - qw * qx) * z;
+      return sim.trapPos[i * 3 + 1]! + ry - r;
+    };
+    let worst = Infinity;
+    let maxTilt = 0;
+    while (sim.time < 6) {
+      sim.step();
+      for (let i = 0; i < n; i++) {
+        maxTilt = Math.max(maxTilt, tilt(i));
+        const hw = HARDWARE.base;
+        for (let k = 0; k < hw.length; k += 4) worst = Math.min(worst, lowest(i, hw[k]!, hw[k + 1]!, hw[k + 2]!, hw[k + 3]!));
+        const c = Math.cos(sim.trapAngle[i]!);
+        const s = Math.sin(sim.trapAngle[i]!);
+        const bar = HARDWARE.bar;
+        for (let k = 0; k < bar.length; k += 4) {
+          p[0] = TRAP.pivotX + bar[k]! * c + bar[k + 1]! * s;
+          p[1] = TRAP.pivotY - bar[k]! * s + bar[k + 1]! * c;
+          worst = Math.min(worst, lowest(i, p[0], p[1], bar[k + 2]!, bar[k + 3]!));
+        }
+      }
+    }
+    // Some traps were thrown over. Their metal used to sink 20 mm into the table; now it dips at
+    // most ~1.5 mm during a hard landing (the wooden corners dip ~2.5 mm) and settles within 0.5 mm.
+    expect(maxTilt).toBeGreaterThan(90);
+    expect(worst).toBeGreaterThan(-0.002);
   });
 
   test("a ball thrown against a base pushes it without firing it", () => {

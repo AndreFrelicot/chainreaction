@@ -1,5 +1,5 @@
-import { TRAP_WOOD } from "../core/settings";
-import { TRAP } from "../core/trapSpec";
+import { TRAP_METAL, TRAP_WOOD } from "../core/settings";
+import { HARDWARE, TRAP } from "../core/trapSpec";
 
 /**
  * Rigid-body dynamics of the mousetrap bases.
@@ -11,7 +11,9 @@ import { TRAP } from "../core/trapSpec";
  * computed poses (so balls still bounce off moving bases exactly).
  *
  * Each base is a box with its 8 corners as contact points, against the table, the enclosure walls
- * and the other bases (corner of one inside the box of the other). External pushes (the bar's
+ * and the other bases (corner of one inside the box of the other). The metal parts (springs, catch
+ * arm, bar and cups, see HARDWARE) add contact spheres against the table, the walls and the ceiling,
+ * so a trap lying upside down or on its side rests on them. External pushes (the bar's
  * reaction, balls in the cups, balls hitting the block) are accumulated as impulses at points and
  * applied at the start of the next step.
  */
@@ -38,6 +40,9 @@ export const BASE_RESTITUTION = 0.25;
 /** Squared centre-to-centre reach beyond which two boxes cannot touch within CONTACT_MARGIN. */
 const BOX_REACH = 2 * Math.hypot(HALF_L, HALF_W, HEIGHT) + CONTACT_MARGIN;
 const BOX_REACH_SQ = BOX_REACH * BOX_REACH;
+const HW_BASE = HARDWARE.base;
+const HW_BAR = HARDWARE.bar;
+const N_HW = (HW_BASE.length + HW_BAR.length) / 4;
 
 /** One plane surface: n·p ≥ d is outside. */
 export interface Plane {
@@ -85,6 +90,8 @@ export class TrapBodies {
   planes: Plane[] = [];
   /** Friction between two bases. */
   baseFriction = TRAP_WOOD.friction;
+  /** Bar angle of each trap (rad, 0 = cocked): places the bar's metal parts. */
+  barAngle: ArrayLike<number> = new Float32Array(0);
 
   // per-body cache for the current substep
   private rot = new Float64Array(0); // 9 per body
@@ -94,6 +101,8 @@ export class TrapBodies {
   private boxHalf = new Float64Array(0); // 3 per body (world AABB half-extents)
   private invIw = new Float64Array(0); // 9 per body (symmetric)
   private cornersW = new Float64Array(0); // 24 per body (8 world corners)
+  private hwW = new Float64Array(0); // 3 per hardware sphere per body (world centres)
+  private hwStamp = new Int32Array(0);
   private stamp = new Int32Array(0);
   private cornerStamp = new Int32Array(0);
   private stampNow = 0;
@@ -111,6 +120,7 @@ export class TrapBodies {
 
   // precomputed plane wood-plane friction & active plane scratch list
   private planeMu = new Float64Array(16);
+  private planeMuMetal = new Float64Array(16);
   private hitPlanes = new Int32Array(16);
 
   private readonly tmp = new Float64Array(3);
@@ -138,6 +148,8 @@ export class TrapBodies {
     this.cornersW = new Float64Array(n * 24);
     this.stamp = new Int32Array(n);
     this.cornerStamp = new Int32Array(n);
+    this.hwW = new Float64Array(n * N_HW * 3);
+    this.hwStamp = new Int32Array(n);
     this.stampNow = 0;
     this.wokenStamp = new Int32Array(n);
     this.wokenStampNow = 0;
@@ -235,10 +247,15 @@ export class TrapBodies {
     const nPlanes = planes.length;
     if (nPlanes > this.planeMu.length) {
       this.planeMu = new Float64Array(nPlanes);
+      this.planeMuMetal = new Float64Array(nPlanes);
       this.hitPlanes = new Int32Array(nPlanes);
     }
     const wf = TRAP_WOOD.friction;
-    for (let p = 0; p < nPlanes; p++) this.planeMu[p] = Math.sqrt(wf * planes[p]!.friction);
+    const mf = TRAP_METAL.friction;
+    for (let p = 0; p < nPlanes; p++) {
+      this.planeMu[p] = Math.sqrt(wf * planes[p]!.friction);
+      this.planeMuMetal[p] = Math.sqrt(mf * planes[p]!.friction);
+    }
 
     // One fresh stamp for the entire step: moving bodies invalidate their own stamp in integrate(),
     // while static neighbour obstacles stay cached across all substeps.
@@ -282,7 +299,10 @@ export class TrapBodies {
         v[i * 3 + 1] -= ghs;
       }
       this.nContacts = 0;
-      for (let k = 0; k < count; k++) this.planeContacts(list[k]!, hs, nPlanes);
+      for (let k = 0; k < count; k++) {
+        this.planeContacts(list[k]!, hs, nPlanes);
+        this.hardwareContacts(list[k]!, hs, nPlanes);
+      }
       for (let p = 0; p < nPairs; p++) {
         const a = pairs[p * 2]!;
         const b = pairs[p * 2 + 1]!;
@@ -558,6 +578,99 @@ export class TrapBodies {
         const dist = pl.nx * px + pl.ny * py + pl.nz * pz - pl.d;
         if (dist > CONTACT_MARGIN) continue;
         this.addContact(i, -1, pl.nx, pl.ny, pl.nz, rx, ry, rz, 0, 0, 0, dist, planeMu[p]!, hs);
+      }
+    }
+  }
+
+  /** World centres of base i's hardware spheres (fixed ones, then the bar's) once per pose. */
+  private ensureHardware(i: number): void {
+    if (this.hwStamp[i] === this.stampNow) return;
+    this.hwStamp[i] = this.stampNow;
+    const r = this.rot;
+    const o = i * 9;
+    const r0 = r[o]!,
+      r1 = r[o + 1]!,
+      r2 = r[o + 2]!;
+    const r3 = r[o + 3]!,
+      r4 = r[o + 4]!,
+      r5 = r[o + 5]!;
+    const r6 = r[o + 6]!,
+      r7 = r[o + 7]!,
+      r8 = r[o + 8]!;
+    const i3 = i * 3;
+    const ox = this.orig[i3]!,
+      oy = this.orig[i3 + 1]!,
+      oz = this.orig[i3 + 2]!;
+    const th = this.barAngle[i] ?? 0;
+    const c = Math.cos(th);
+    const s = Math.sin(th);
+    const out = this.hwW;
+    let w = i * N_HW * 3;
+    const n = HW_BASE.length + HW_BAR.length;
+    for (let k = 0; k < n; k += 4) {
+      let x: number, y: number, z: number;
+      if (k < HW_BASE.length) {
+        x = HW_BASE[k]!;
+        y = HW_BASE[k + 1]!;
+        z = HW_BASE[k + 2]!;
+      } else {
+        // bar frame → trap frame: rotation about Z by −θ, then the pivot offset
+        const j = k - HW_BASE.length;
+        const bx = HW_BAR[j]!;
+        const by = HW_BAR[j + 1]!;
+        x = TRAP.pivotX + bx * c + by * s;
+        y = TRAP.pivotY - bx * s + by * c;
+        z = HW_BAR[j + 2]!;
+      }
+      out[w++] = ox + r0 * x + r1 * y + r2 * z;
+      out[w++] = oy + r3 * x + r4 * y + r5 * z;
+      out[w++] = oz + r6 * x + r7 * y + r8 * z;
+    }
+  }
+
+  /** Hardware spheres of base i against the planes (table, walls, ceiling). */
+  private hardwareContacts(i: number, hs: number, nPlanes: number): void {
+    const r = this.rot;
+    const o = i * 9;
+    const i3 = i * 3;
+    // Every sphere lies within HARDWARE.reach of the pivot axis centre.
+    const px = this.orig[i3]! + r[o]! * TRAP.pivotX + r[o + 1]! * TRAP.pivotY;
+    const py = this.orig[i3 + 1]! + r[o + 3]! * TRAP.pivotX + r[o + 4]! * TRAP.pivotY;
+    const pz = this.orig[i3 + 2]! + r[o + 6]! * TRAP.pivotX + r[o + 7]! * TRAP.pivotY;
+    const planes = this.planes;
+    const hits = this.hitPlanes;
+    let nHit = 0;
+    for (let p = 0; p < nPlanes; p++) {
+      const pl = planes[p]!;
+      if (pl.nx * px + pl.ny * py + pl.nz * pz - pl.d - HARDWARE.reach <= CONTACT_MARGIN) hits[nHit++] = p;
+    }
+    if (nHit === 0) return;
+
+    this.ensureHardware(i);
+    const cw = this.comW;
+    const cwx = cw[i3]!,
+      cwy = cw[i3 + 1]!,
+      cwz = cw[i3 + 2]!;
+    const hw = this.hwW;
+    const h0 = i * N_HW * 3;
+    const muMetal = this.planeMuMetal;
+    for (let k = 0; k < N_HW; k++) {
+      const cx = hw[h0 + k * 3]!;
+      const cy = hw[h0 + k * 3 + 1]!;
+      const cz = hw[h0 + k * 3 + 2]!;
+      const k4 = k * 4;
+      const rad = k4 < HW_BASE.length ? HW_BASE[k4 + 3]! : HW_BAR[k4 - HW_BASE.length + 3]!;
+      for (let hi = 0; hi < nHit; hi++) {
+        const p = hits[hi]!;
+        const pl = planes[p]!;
+        const dist = pl.nx * cx + pl.ny * cy + pl.nz * cz - pl.d - rad;
+        if (dist > CONTACT_MARGIN) continue;
+        // contact on the sphere's surface, facing the plane
+        const qx = cx - pl.nx * rad - cwx;
+        const qy = cy - pl.ny * rad - cwy;
+        const qz = cz - pl.nz * rad - cwz;
+        if (pl.nx === 0 && pl.ny === 1 && pl.nz === 0) this.addFloorContact(i, qx, qy, qz, dist, muMetal[p]!, hs);
+        else this.addContact(i, -1, pl.nx, pl.ny, pl.nz, qx, qy, qz, 0, 0, 0, dist, muMetal[p]!, hs);
       }
     }
   }
@@ -1064,6 +1177,7 @@ export class TrapBodies {
     pos[i3 + 2] = cz - (comz + qw * tz + (qx * ty - qy * tx));
     this.stamp[i] = -1;
     this.cornerStamp[i] = -1;
+    this.hwStamp[i] = -1;
   }
 }
 

@@ -708,6 +708,7 @@ export class Simulation {
     const H = TRAP.baseHeight + 0.003;
     const W = TRAP.baseWidth;
     this.bodies.reset(n, M, [(M * (H * H + W * W)) / 12, (M * (L * L + W * W)) / 12, (M * (L * L + H * H)) / 12], TRAP_COM_Y);
+    this.bodies.barAngle = this.trapAngle;
 
     // Moving bars (kinematic). Shape: two side wires, end wire and two 3-sphere cradles.
     const barMesh = new Mesh("barProxy", this.scene);
